@@ -21,11 +21,37 @@ jobs:
           distribution: temurin
           java-version: '17'
 
-      - name: Extrair projeto
+      - name: Encontrar e extrair projeto
         run: |
-          unzip -q VRMaos_CORRIGIDO_CLIQUE_GOOGLE.zip -d projeto
+          set -e
 
-      - name: Dar permissao ao Gradle
+          ZIP="$(find . -maxdepth 1 -type f -iname '*.zip' -print -quit)"
+
+          if [ -z "$ZIP" ]; then
+            echo "ERRO: nenhum ZIP encontrado na raiz."
+            exit 1
+          fi
+
+          echo "Extraindo $ZIP"
+          mkdir -p projeto
+          unzip -q "$ZIP" -d projeto
+
+          if [ ! -f projeto/gradlew ]; then
+            FOUND="$(find projeto -maxdepth 4 -type f -name gradlew -print -quit)"
+
+            if [ -n "$FOUND" ]; then
+              ROOT="$(dirname "$FOUND")"
+              cp -a "$ROOT"/. projeto/
+            fi
+          fi
+
+          if [ ! -f projeto/gradlew ]; then
+            echo "ERRO: gradlew não encontrado."
+            find projeto -maxdepth 4 -type f | head -80
+            exit 1
+          fi
+
+      - name: Dar permissão ao Gradle
         run: chmod +x projeto/gradlew
 
       - name: Compilar APK
